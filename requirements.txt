@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+pydantic
+sentence-transformers
+transformers
+torch
+faiss-cpu
+pymupdf
+pytesseract
+Pillow
+langdetect
+python-multipart

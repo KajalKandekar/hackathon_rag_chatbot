@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Chatbot</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f2f4f7; }
+    .app { max-width: 900px; margin: 0 auto; padding: 24px; }
+    h1 { margin-bottom: 8px; }
+    .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 10px 24px rgba(0,0,0,.08); }
+    textarea { width: 100%; min-height: 120px; border-radius: 8px; border: 1px solid #d1d5db; padding: 12px; font-size: 16px; }
+    button { background: #2563eb; color: white; border: none; padding: 12px 18px; border-radius: 8px; cursor: pointer; font-size: 16px; }
+    button:disabled { background: #9ca3af; cursor: not-allowed; }
+    .section { margin-top: 24px; }
+    .section h2 { margin-bottom: 12px; }
+    .message { margin: 12px 0; padding: 16px; border-radius: 12px; background: #f9fafb; }
+    .source { font-size: 14px; color: #6b7280; }
+    .chunk { margin: 8px 0; padding: 10px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <h1>RAG Chatbot</h1>
+      <p>Ask questions over your imported PDF collection.</p>
+      <textarea id="question" placeholder="Enter your question here..."></textarea>
+      <div style="margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <button id="askBtn">Ask</button>
+        <span id="status"></span>
+      </div>
+    </div>
+
+    <div class="section card" style="display:none;" id="results">
+      <h2>Answer</h2>
+      <div class="message" id="answer"></div>
+      <div class="source" id="answerSources"></div>
+    </div>
+
+    <div class="section card" style="display:none;" id="retrievedCard">
+      <h2>Retrieved Chunks</h2>
+      <div id="chunks"></div>
+    </div>
+  </div>
+
+  <script>
+    const askBtn = document.getElementById("askBtn");
+    const questionEl = document.getElementById("question");
+    const statusEl = document.getElementById("status");
+    const resultsEl = document.getElementById("results");
+    const answerEl = document.getElementById("answer");
+    const answerSourcesEl = document.getElementById("answerSources");
+    const retrievedCard = document.getElementById("retrievedCard");
+    const chunksEl = document.getElementById("chunks");
+
+    askBtn.addEventListener("click", async () => {
+      const question = questionEl.value.trim();
+      if (!question) return;
+      askBtn.disabled = true;
+      statusEl.textContent = "Asking...";
+
+      try {
+        const response = await fetch("/api/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Request failed.");
+
+        answerEl.textContent = data.answer;
+        answerSourcesEl.textContent = `Sources: ${data.sources.join(", ")}`;
+        chunksEl.innerHTML = data.retrieved.map(item => `
+          <div class="chunk">
+            <div class="source"><strong>${item.source}</strong> — page ${item.page} — score ${item.score.toFixed(4)}</div>
+            <p>${item.text}</p>
+          </div>
+        `).join("");
+        resultsEl.style.display = "block";
+        retrievedCard.style.display = "block";
+        statusEl.textContent = `Latency: ${data.latency_ms} ms`;
+      } catch (error) {
+        statusEl.textContent = error.message;
+      } finally {
+        askBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
